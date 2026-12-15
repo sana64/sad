@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Посещаемость</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f2f3f8;
+      color: #1e1e1e;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 36px;
+    }
+
+    .topbar-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .topbar-link {
+      font-size: 14px;
+      color: #3b5bdb;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #333333;
+    }
+
+    .toggle {
+      width: 36px;
+      height: 20px;
+      background: #d5d7e0;
+      border-radius: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .toggle::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: #ffffff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    .date-select {
+      border: 1px solid #dcdfe6;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      color: #222;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-width: 160px;
+      justify-content: space-between;
+    }
+
+    .chevron {
+      border: solid #555;
+      border-width: 0 1.5px 1.5px 0;
+      display: inline-block;
+      padding: 3px;
+      transform: rotate(45deg);
+      margin-bottom: 2px;
+    }
+
+    /* Day card */
+    .day-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .day-info {
+      width: 160px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .day-date {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111111;
+      margin-bottom: 4px;
+    }
+
+    .day-weekday {
+      font-size: 13px;
+      color: #777b85;
+    }
+
+    /* Visits container inside card */
+    .visits-box {
+      flex: 1;
+      border: 1px solid #e6e8ef;
+      border-radius: 12px;
+      padding: 0 18px;
+    }
+
+    .visit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+    }
+
+    .visit-row + .visit-row {
+      border-top: 1px solid #f0f1f5;
+    }
+
+    .visit-side {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 200px;
+    }
+
+    .visit-side.right {
+      text-align: right;
+      align-items: flex-end;
+    }
+
+    .visit-time {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111111;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .visit-time .arrow {
+      font-weight: 400;
+      color: #555;
+      font-size: 14px;
+    }
+
+    .visit-label {
+      font-size: 13px;
+      color: #777b85;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .visit-label.right {
+      justify-content: flex-end;
+    }
+
+    .info-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid #8a8f99;
+      color: #8a8f99;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .visit-label.error {
+      color: #e03131;
+    }
+
+    .duration-badge {
+      background: #eef0f5;
+      color: #222222;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .duration-badge.error {
+      background: #f8f9fb;
+      color: #e03131;
+      font-weight: 700;
+    }
+
+    .visit-row.error-row .visit-time.right {
+      font-weight: 400;
+      color: #222;
+    }
+
+    @media (max-width: 768px) {
+      .day-card {
+        flex-direction: column;
+        gap: 12px;
+      }
+      .day-info {
+        width: auto;
+      }
+      .visit-row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Top Bar 1 (31 авг – 06 сент) -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Посещаемость</div>
+        <a href="#" class="topbar-link">Сегодня</a>
+      </div>
+      <div class="topbar-right">
+        <div class="toggle-wrap">
+          <div class="toggle"></div>
+          <span>Только пропуски</span>
+        </div>
+        <div class="date-select">
+          <span>31 авг – 06 сент</span>
+          <i class="chevron"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 04 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">04 сентября 2026</div>
+        <div class="day-weekday">пятница</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:23 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">8 ч.31 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:54</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 03 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">03 сентября 2026</div>
+        <div class="day-weekday">четверг</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:35 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">2 ч.23 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 12:58</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:59 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">5 ч.13 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:12</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">02 сентября 2026</div>
+        <div class="day-weekday">среда</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:21 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">8 ч.26 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 17:48</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 01 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">01 сентября 2026</div>
+        <div class="day-weekday">вторник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:33 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">5 ч.18 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 17:51</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 31 августа 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">31 августа 2026</div>
+        <div class="day-weekday">понедельник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:16 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.42 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:58</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 11 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">11 сентября 2026</div>
+        <div class="day-weekday">пятница</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:30 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.19 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:50</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">10 сентября 2026</div>
+        <div class="day-weekday">четверг</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:42 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.52 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:34</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 09 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">09 сентября 2026</div>
+        <div class="day-weekday">среда</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:56 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">1 ч.23 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 12:20</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row error-row">
+          <div class="visit-side">
+            <div class="visit-time">12:20 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div></div>
+          <div class="visit-side right">
+            <div class="visit-time right">—</div>
+            <div class="visit-label right error">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 08 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">08 сентября 2026</div>
+        <div class="day-weekday">вторник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:53 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.40 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:34</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 07 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">07 сентября 2026</div>
+        <div class="day-weekday">понедельник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:57 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.26 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:23</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 18 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">18 сентября 2026</div>
+        <div class="day-weekday">пятница</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:53 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">46 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 11:40</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:40 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.50 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:31</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 17 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">17 сентября 2026</div>
+        <div class="day-weekday">четверг</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:56 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.13 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:09</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 16 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">16 сентября 2026</div>
+        <div class="day-weekday">среда</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:21 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">8 ч.18 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:39</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 15 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">15 сентября 2026</div>
+        <div class="day-weekday">вторник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:47 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.48 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:35</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">14 сентября 2026</div>
+        <div class="day-weekday">понедельник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:16 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">1 ч.33 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 10:50</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:50 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.26 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:17</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 25 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">25 сентября 2026</div>
+        <div class="day-weekday">пятница</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:40 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">54 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 11:34</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">18:38 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">0 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:38</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 24 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">24 сентября 2026</div>
+        <div class="day-weekday">четверг</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:31 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">1 ч.14 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 12:46</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:46 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">4 ч.57 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 17:43</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 23 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">23 сентября 2026</div>
+        <div class="day-weekday">среда</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:44 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.52 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 17:37</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 22 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">22 сентября 2026</div>
+        <div class="day-weekday">вторник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:07 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">1 ч.30 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 12:37</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:37 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">5 ч.42 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:19</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 21 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">21 сентября 2026</div>
+        <div class="day-weekday">понедельник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:04 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">2 ч.34 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 11:39</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:39 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.39 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:19</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Bar 2 (28 сент – 04 окт) -->
+    <div class="topbar" style="margin-top: 16px;">
+      <div class="topbar-left">
+        <div class="topbar-title">Посещаемость</div>
+        <a href="#" class="topbar-link">Сегодня</a>
+      </div>
+      <div class="topbar-right">
+        <div class="toggle-wrap">
+          <div class="toggle"></div>
+          <span>Только пропуски</span>
+        </div>
+        <div class="date-select">
+          <span>28 сент – 04 окт</span>
+          <i class="chevron"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- 02 октября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">02 октября 2026</div>
+        <div class="day-weekday">пятница</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:12 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">17 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 12:30</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">12:30 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">6 ч.21 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:52</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 01 октября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">01 октября 2026</div>
+        <div class="day-weekday">четверг</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:49 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">5 ч.34 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 17:23</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 30 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">30 сентября 2026</div>
+        <div class="day-weekday">среда</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:21 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">9 ч.25 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:46</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 29 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">29 сентября 2026</div>
+        <div class="day-weekday">вторник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">10:13 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">1 ч.9 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 11:23</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">11:23 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">7 ч.8 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 18:31</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 28 сентября 2026 -->
+    <div class="day-card">
+      <div class="day-info">
+        <div class="day-date">28 сентября 2026</div>
+        <div class="day-weekday">понедельник</div>
+      </div>
+      <div class="visits-box">
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:09 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">41 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 09:50</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+        <div class="visit-row">
+          <div class="visit-side">
+            <div class="visit-time">09:51 <span class="arrow">→</span></div>
+            <div class="visit-label">Вход в детский сад <span class="info-icon">i</span></div>
+          </div>
+          <div class="duration-badge">5 ч.53 мин.</div>
+          <div class="visit-side right">
+            <div class="visit-time"><span class="arrow">←</span> 15:44</div>
+            <div class="visit-label right">Выход из детского сада</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
